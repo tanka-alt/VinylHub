@@ -1,85 +1,75 @@
-# VinylHub — vinüülipoe prototüüp
+# VinylHub — vinyl record shop prototype
 
 **Live:** https://vinylhub-ten.vercel.app
 
-Vinüülplaatide e-poe prototüüp: kataloog, filtrid, ostukorv ja kassa, Vinüüliklubi
-liikmehinnad, kasutajakontod ning admini paneel albumite haldamiseks. Lehel on ka
-AI-klienditoe assistent, mis vastab kataloogi põhjal küsimustele.
+A working prototype of a vinyl record web shop: catalogue, filters, cart and checkout,
+Vinyl Club member prices, user accounts and an admin panel for managing albums. The site
+also has an AI support assistant that answers questions based on the catalogue.
+The site is available in Estonian and English.
 
-*A working prototype of a vinyl record web shop — vanilla JS front end on Supabase
-(Postgres, Auth, Storage, RLS), with an AI support assistant (Gemini) in a separate repo.
-The site is available in Estonian and English.*
+## Tech stack
 
-## Tehnoloogia
-
-| Osa | Lahendus |
+| Part | Solution |
 | --- | --- |
-| Esileht | HTML, CSS, JavaScript (ilma raamistikuta), üks leht hash-ruutingu (`#pood`, `#album/12`) vaadetega |
-| Andmebaas | Supabase Postgres — tabelid `albumid`, `kogumikud`, `profiles` |
-| Autentimine | Supabase Auth (e-post + parool), rollid admin / VHK liige / tavakasutaja |
-| Õigused | Row Level Security: kõik loevad, ainult admin muudab (vt `supabase/`) |
-| Pildid | Supabase Storage (`albumipildid`), tihendatakse enne üleslaadimist WebP-ks |
-| AI-assistent | Eraldi Express + Gemini teenus: [vinylhub-agent](https://github.com/tanka-alt/vinylhub-agent) |
-| Majutus | Vercel |
+| Front end | HTML, CSS and JavaScript (no framework), a single page with hash-routed views (`#pood`, `#album/12`) |
+| Database | Supabase Postgres — tables `albumid` (albums), `kogumikud` (collections), `profiles` |
+| Authentication | Supabase Auth (email + password), roles: admin / club member / regular user |
+| Permissions | Row Level Security: everyone can read, only admins can write (see `supabase/`) |
+| Images | Supabase Storage (`albumipildid`), compressed to WebP in the browser before upload |
+| AI assistant | Separate Express + Gemini service: [vinylhub-agent](https://github.com/tanka-alt/vinylhub-agent) |
+| Hosting | Vercel |
 
-## Funktsioonid
+## Features
 
-- **Kataloog** — „Populaarsed" (järjestus ostukorvi lisamiste arvu järgi), „Uued tulijad",
-  Vinüüliarhiiv (üle 10 aasta vanad väljalasked), žanri-, hinna- ja eripakkumiste filtrid, otsing
-- **Ostukorv ja kassa** — kogused, tarnehind (tasuta alates 50 €), neljasammuline kassa;
-  korv püsib `localStorage`'is
-- **Vinüüliklubi** — liikmetele kuvatakse klubihinnad
-- **Admini paneel** — albumite lisamine/muutmine/kustutamine, pildigalerii, „Nädala album"
-  ja soovituste esiletõstmine, kohandatud kogumikud, kasutajate rollid
-- **Kaks keelt** — eesti ja inglise (ET | EN lüliti päises); valik jääb meelde, esimesel
-  külastusel valitakse brauseri keele järgi. Albumite kirjeldustel on eraldi ingliskeelne väli
-- **Töökindlus** — kataloog salvestatakse brauserisse, nii et korduvkülastaja näeb albumeid
-  kohe; Supabase'i päringul on aegumine ja korduskatsed; laadimise ajal näidatakse skeletti
+- **Catalogue** — "Popular" (ranked by how often a record is added to a cart), "New arrivals",
+  the Vinyl Archive (releases older than 10 years), genre, price and special-offer filters, search
+- **Cart and checkout** — quantities, delivery fee (free from 50 €), four-step checkout;
+  the cart is kept in `localStorage`
+- **Vinyl Club** — members see club prices
+- **Admin panel** — add, edit and delete albums, image gallery, highlight an "Album of the week"
+  and recommendations, custom collections, user roles
+- **Two languages** — Estonian and English (ET | EN switch in the header); the choice is remembered,
+  and on the first visit the language follows the browser. Album descriptions have a separate
+  English field
+- **Resilience** — the catalogue is cached in the browser, so returning visitors see albums
+  immediately; Supabase requests have a timeout and retries; a skeleton is shown while loading
 
-## Kaustad
+## Project structure
 
 ```
-index.html          lehe märgendus (kõik vaated)
-css/style.css       stiilid
-css/chat.css        vestlusroboti teema
-js/app.js           rakenduse loogika (marsruutimine, kataloog, ostukorv, filtrid, konto, admin)
-js/chat.js          vestlusroboti käivitamine
-js/i18n.js          keelevalik ja ingliskeelne sõnastik
-logo-footer.svg     jaluse logo
-supabase/           andmebaasi skeem ja RLS-reeglid (jooksutada Supabase'i SQL Editoris)
-vercel.json         staatiliste failide vahemälu päised
+index.html          page markup (all views)
+css/style.css       styles
+css/chat.css        chat assistant theme
+js/app.js           application logic (routing, catalogue, cart, filters, account, admin)
+js/chat.js          chat assistant setup
+js/i18n.js          language switch and the Estonian → English dictionary
+img/                hero background, gold texture and logo
+logo-footer.svg     footer logo
+supabase/           database schema and RLS policies (run in the Supabase SQL Editor)
+vercel.json         cache headers for static files
 ```
 
-## Kohalik käivitamine
+The source language of the project is Estonian, so identifiers and code comments are in Estonian.
 
-Ehitusetappi pole — piisab mis tahes staatilisest serverist:
+## Running locally
+
+There is no build step — any static server works:
 
 ```
 python -m http.server 5174
 ```
 
-ja ava http://localhost:5174. Supabase'i URL ja avalik (*publishable*) võti on failis `js/app.js`;
-see võti on mõeldud brauserisse ja kõik kirjutamisõigused on piiratud RLS-reeglitega.
+Then open http://localhost:5174. The Supabase URL and the public (*publishable*) key live in
+`js/app.js`; that key is meant for the browser, and all write access is restricted by RLS policies.
 
-Vestlusrobot kohalikult ei vasta: AI-assistent lubab päringuid ainult live-domeenilt (CORS),
-nii et seda saab proovida aadressil https://vinylhub-ten.vercel.app.
+The chat assistant does not respond locally, because the AI service only accepts requests from
+the live domain (CORS) — try it at https://vinylhub-ten.vercel.app.
 
-*No build step — any static server works: run `python -m http.server 5174` and open
-http://localhost:5174. The Supabase URL and public (publishable) key live in `js/app.js`;
-that key is meant for the browser, and all write access is restricted by RLS policies.
-The chat assistant does not respond locally, because the AI service only accepts requests
-from the live domain (CORS) — try it at https://vinylhub-ten.vercel.app.*
+## Hosting
 
-## Majutus
+Hosted on Vercel and connected to this repository — every push to `main` deploys automatically.
 
-Vercel, ühendatud selle repoga — iga push `main` harusse läheb automaatselt üles.
+## License
 
-*Hosted on Vercel, connected to this repository — every push to `main` deploys automatically.*
-
-## Litsents
-
-© 2026 Tatjana Iljina. Kõik õigused kaitstud — koodi võib vaadata, kuid mitte ilma loata
-kopeerida ega oma tööna kasutada. Vt [LICENSE](LICENSE).
-
-*© 2026 Tatjana Iljina. All rights reserved — you may view the code, but not copy it or
-present it as your own without permission. See [LICENSE](LICENSE).*
+© 2026 Tatjana Iljina. All rights reserved — you may view the code, but not copy it or present
+it as your own without permission. See [LICENSE](LICENSE).
