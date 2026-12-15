@@ -7,7 +7,8 @@ liikmehinnad, kasutajakontod ning admini paneel albumite haldamiseks. Lehel on k
 AI-klienditoe assistent, mis vastab kataloogi põhjal küsimustele.
 
 *A working prototype of a vinyl record web shop — vanilla JS front end on Supabase
-(Postgres, Auth, Storage, RLS), with an AI support assistant (Gemini) in a separate repo.*
+(Postgres, Auth, Storage, RLS), with an AI support assistant (Gemini) in a separate repo.
+The site is available in Estonian and English.*
 
 ## Tehnoloogia
 
@@ -30,6 +31,8 @@ AI-klienditoe assistent, mis vastab kataloogi põhjal küsimustele.
 - **Vinüüliklubi** — liikmetele kuvatakse klubihinnad
 - **Admini paneel** — albumite lisamine/muutmine/kustutamine, pildigalerii, „Nädala album"
   ja soovituste esiletõstmine, kohandatud kogumikud, kasutajate rollid
+- **Kaks keelt** — eesti ja inglise (ET | EN lüliti päises); valik jääb meelde, esimesel
+  külastusel valitakse brauseri keele järgi. Albumite kirjeldustel on eraldi ingliskeelne väli
 - **Töökindlus** — kataloog salvestatakse brauserisse, nii et korduvkülastaja näeb albumeid
   kohe; Supabase'i päringul on aegumine ja korduskatsed; laadimise ajal näidatakse skeletti
 
@@ -41,6 +44,7 @@ css/style.css       stiilid
 css/chat.css        vestlusroboti teema
 js/app.js           rakenduse loogika (marsruutimine, kataloog, ostukorv, filtrid, konto, admin)
 js/chat.js          vestlusroboti käivitamine
+js/i18n.js          keelevalik ja ingliskeelne sõnastik
 logo-footer.svg     jaluse logo
 supabase/           andmebaasi skeem ja RLS-reeglid (jooksutada Supabase'i SQL Editoris)
 vercel.json         staatiliste failide vahemälu päised

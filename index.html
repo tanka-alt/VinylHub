@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css">
 <link rel="stylesheet" href="css/chat.css">
+<script src="js/i18n.js"></script>
 </head>
 <body>
 
@@ -373,6 +374,11 @@
     <div class="nav__spacer"></div>
 
     <nav class="nav__actions" aria-label="Konto ja ostukorv">
+      <div class="keelevalik" role="group" aria-label="Keel">
+        <button type="button" data-keel="et" aria-pressed="true" lang="et" title="Eesti keel">ET</button>
+        <span aria-hidden="true">|</span>
+        <button type="button" data-keel="en" aria-pressed="false" lang="en" title="English">EN</button>
+      </div>
       <a href="#konto" aria-label="Minu konto">
         <svg class="icon icon--gold" width="30" height="30" viewBox="0 0 36 36" aria-hidden="true"><path d="M13.7625 16.2375C12.5875 15.0625 12 13.65 12 12C12 10.35 12.5875 8.9375 13.7625 7.7625C14.9375 6.5875 16.35 6 18 6C19.65 6 21.0625 6.5875 22.2375 7.7625C23.4125 8.9375 24 10.35 24 12C24 13.65 23.4125 15.0625 22.2375 16.2375C21.0625 17.4125 19.65 18 18 18C16.35 18 14.9375 17.4125 13.7625 16.2375ZM6 30V25.8C6 24.95 6.21875 24.1687 6.65625 23.4562C7.09375 22.7437 7.675 22.2 8.4 21.825C9.95 21.05 11.525 20.4687 13.125 20.0812C14.725 19.6937 16.35 19.5 18 19.5C19.65 19.5 21.275 19.6937 22.875 20.0812C24.475 20.4687 26.05 21.05 27.6 21.825C28.325 22.2 28.9062 22.7437 29.3437 23.4562C29.7812 24.1687 30 24.95 30 25.8V30H6ZM9 27H27V25.8C27 25.525 26.9312 25.275 26.7937 25.05C26.6562 24.825 26.475 24.65 26.25 24.525C24.9 23.85 23.5375 23.3438 22.1625 23.0063C20.7875 22.6687 19.4 22.5 18 22.5C16.6 22.5 15.2125 22.6687 13.8375 23.0063C12.4625 23.3438 11.1 23.85 9.75 24.525C9.525 24.65 9.34375 24.825 9.20625 25.05C9.06875 25.275 9 25.525 9 25.8V27ZM20.1187 14.1187C20.7062 13.5312 21 12.825 21 12C21 11.175 20.7062 10.4688 20.1187 9.88125C19.5312 9.29375 18.825 9 18 9C17.175 9 16.4687 9.29375 15.8812 9.88125C15.2937 10.4688 15 11.175 15 12C15 12.825 15.2937 13.5312 15.8812 14.1187C16.4687 14.7062 17.175 15 18 15C18.825 15 19.5312 14.7062 20.1187 14.1187Z"/></svg>
       </a>
@@ -2935,6 +2941,10 @@
             <label for="a-kirjeldus" class="sr-only">Albumi kirjeldus</label>
             <textarea id="a-kirjeldus" name="kirjeldus" placeholder="Albumi kirjeldus. Tühja rea abil saab teha uue lõigu."></textarea>
           </div>
+          <div class="field field--wide" style="margin-top:16px">
+            <label for="a-kirjeldus-en">Kirjeldus inglise keeles</label>
+            <textarea id="a-kirjeldus-en" name="kirjeldus_en" lang="en" placeholder="Albumi kirjeldus inglise keeles (valikuline). Kui see on tühi, näidatakse ingliskeelsel lehel eestikeelset kirjeldust."></textarea>
+          </div>
         </div>
 
         <div class="formgroup">
@@ -2954,6 +2964,10 @@
           <div class="field field--wide" style="margin-top:16px">
             <label for="a-esile-info">Lisainformatsioon</label>
             <textarea id="a-esile-info" placeholder="Miks see album esile tõsteti? See tekst kuvatakse esiletõstmise plokis."></textarea>
+          </div>
+          <div class="field field--wide" style="margin-top:16px">
+            <label for="a-esile-info-en">Lisainformatsioon inglise keeles</label>
+            <textarea id="a-esile-info-en" lang="en" placeholder="Sama tekst inglise keeles (valikuline)."></textarea>
           </div>
         </div>
 
@@ -3021,6 +3035,10 @@
               <input id="kg-pealkiri" type="text" placeholder="nt Uued, Populaarsed, Sooduspakkumised"></div>
             <div class="field"><label for="kg-silt">Silt</label>
               <input id="kg-silt" type="text" placeholder="nt muusikažanr või sooduspakkumine"></div>
+            <div class="field"><label for="kg-pealkiri-en">Pealkiri inglise keeles</label>
+              <input id="kg-pealkiri-en" type="text" lang="en" placeholder="valikuline"></div>
+            <div class="field"><label for="kg-silt-en">Silt inglise keeles</label>
+              <input id="kg-silt-en" type="text" lang="en" placeholder="valikuline"></div>
           </div>
         </div>
 

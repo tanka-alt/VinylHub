@@ -277,12 +277,6 @@
     vali.value = '';
   }
 
-  /* Mobiilis on väli kitsas — "Otsi muusikat" lõigataks pooleks */
-  var kitsas = window.matchMedia('(max-width:560px)');
-  function kohataide() { vali.placeholder = kitsas.matches ? 'Otsi…' : 'Otsi muusikat'; }
-  kohataide();
-  if (kitsas.addEventListener) kitsas.addEventListener('change', kohataide);
-
   /* Otsinguväli on alati lahti: nupp otsib, tühja välja korral viib
      kursori väljale. */
   nupp.addEventListener('click', function () {
@@ -494,7 +488,7 @@
       if (window.VH && window.VH.uuendaTulemusteRida) window.VH.uuendaTulemusteRida(grid);
 
       if (meta) {
-        var osad = ['<b>' + nahtaval + '</b> vinüüli'];
+        var osad = ['<b>' + nahtaval + '</b> ' + (nahtaval === 1 ? 'vinüül' : 'vinüüli')];
         if (sona) {
           var turvaline = sona.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
           osad.push('Otsing: <b>"' + turvaline + '"</b>');
@@ -556,7 +550,8 @@
   function salvestaKorv() { localStorage.setItem(KORV_VOTI, JSON.stringify(korv)); }
   var korv = loeKorv();                     /* [{ id, kogus }] */
 
-  function raha(n) { return n.toFixed(2).replace('.', ',') + ' €'; }
+  /* eesti keeles koma, inglise keeles punkt */
+  function raha(n) { return n.toFixed(2).replace('.', VH.keel === 'en' ? '.' : ',') + ' €'; }
   function set(sel, vaartus) {
     var els = document.querySelectorAll(sel);
     for (var i = 0; i < els.length; i++) els[i].textContent = vaartus;
@@ -853,12 +848,14 @@ window.VH = window.VH || {};
       laoseis: a.laoseis || null,
       eri: a.eri && a.eri.length ? a.eri : ['uus'],
       kirjeldus: a.kirjeldus || null,
+      kirjeldus_en: a.kirjeldusEn || null,
       zanrid: a.zanrid || [],
       lood: a.lood || [],
       kaas: a.kaas || null,
       vinuul_pilt: a.vinuulPilt || null,
       pildid: a.pildid || [],
       esile_info: a.esileInfo || null,
+      esile_info_en: a.esileInfoEn || null,
       nadala_kuupaev: a.nadalaKuupaev || null,
       soovituse_kuupaev: a.soovituseKuupaev || null
     };
@@ -874,6 +871,7 @@ window.VH = window.VH || {};
       kaas: rida.kaas, vinuulPilt: rida.vinuul_pilt, pildid: rida.pildid || [],
       nadalaKuupaev: rida.nadala_kuupaev, soovituseKuupaev: rida.soovituse_kuupaev,
       esileInfo: rida.esile_info, ostukorviArv: rida.ostukorvi_arv || 0,
+      kirjeldusEn: rida.kirjeldus_en || null, esileInfoEn: rida.esile_info_en || null,
       lisatud: rida.created_at ? new Date(rida.created_at).getTime() : Date.now()
     };
   }
@@ -918,7 +916,7 @@ window.VH = window.VH || {};
     var t1 = w.querySelector('.weekly__album');  if (t1) t1.textContent = alb.album;
     var g1 = w.querySelector('.weekly__genre');  if (g1) g1.textContent = tekstiks(alb);
     var copy = w.querySelector('.weekly__copy');
-    var tekst = alb.esileInfo || alb.kirjeldus;
+    var tekst = VH.lokaalne(alb, 'esileInfo') || VH.lokaalne(alb, 'kirjeldus');
     if (copy && tekst) {
       copy.innerHTML = '';
       tekst.split(/\n\s*\n/).forEach(function (l) {
@@ -945,7 +943,7 @@ window.VH = window.VH || {};
       kaart.dataset.albumId = alb.id;
       var a1 = kaart.querySelector('.reco__artist'); if (a1) a1.textContent = alb.artist;
       var t1 = kaart.querySelector('.reco__title');  if (t1) t1.textContent = alb.album;
-      var txt = kaart.querySelector('.reco__text');  if (txt) txt.textContent = alb.esileInfo || alb.kirjeldus || '';
+      var txt = kaart.querySelector('.reco__text');  if (txt) txt.textContent = VH.lokaalne(alb, 'esileInfo') || VH.lokaalne(alb, 'kirjeldus') || '';
       var hindEl = kaart.querySelector('.reco__price span');
       var vanaHindEl = kaart.querySelector('.reco__price-old');
       if (alb.soodushind) {
@@ -1092,12 +1090,12 @@ window.VH = window.VH || {};
       head.className = 'section__head';
       var h2 = document.createElement('h2');
       h2.className = 'section__title gradient-text';
-      h2.textContent = sektsioon.pealkiri;
+      h2.textContent = VH.lokaalne(sektsioon, 'pealkiri');
       head.appendChild(h2);
       if (sektsioon.silt) {
         var silt = document.createElement('span');
         silt.className = 'section__silt';
-        silt.textContent = sektsioon.silt;
+        silt.textContent = VH.lokaalne(sektsioon, 'silt');
         head.appendChild(silt);
       }
       sect.appendChild(head);
@@ -1274,6 +1272,7 @@ window.VH = window.VH || {};
           var seosed = (rida.kogumikud_albumid || []).slice().sort(function (a, b) { return a.jrk - b.jrk; });
           return {
             id: rida.id, pealkiri: rida.pealkiri, silt: rida.silt, jrk: rida.jrk,
+            pealkiriEn: rida.pealkiri_en || null, siltEn: rida.silt_en || null,
             albumiId: seosed.map(function (s) { return s.album_id; })
           };
         });
@@ -1284,7 +1283,8 @@ window.VH = window.VH || {};
 
   /* id olemasoleva sektsiooni uuendamiseks, muidu luuakse uus */
   VH.salvestaKogumik = function (id, kirje) {
-    var rida = { pealkiri: kirje.pealkiri, silt: kirje.silt || null, jrk: kirje.jrk || 0 };
+    var rida = { pealkiri: kirje.pealkiri, silt: kirje.silt || null, jrk: kirje.jrk || 0,
+                 pealkiri_en: kirje.pealkiriEn || null, silt_en: kirje.siltEn || null };
     var toiming = id
       ? window.sb.from('kogumikud').update(rida).eq('id', id).select().single()
       : window.sb.from('kogumikud').insert(rida).select().single();
@@ -1514,9 +1514,10 @@ window.VH = window.VH || {};
 
     var kirjEl = document.querySelector('[data-valja="kirjeldus"]');
     var kirjRida = document.querySelector('[data-rida="kirjeldus"]');
-    if (a.kirjeldus && kirjEl) {
+    var kirjeldus = VH.lokaalne(a, 'kirjeldus');
+    if (kirjeldus && kirjEl) {
       kirjEl.innerHTML = '';
-      a.kirjeldus.split(/\n\s*\n/).forEach(function (l) {
+      kirjeldus.split(/\n\s*\n/).forEach(function (l) {
         var p = document.createElement('p'); p.textContent = l.trim(); kirjEl.appendChild(p);
       });
       kirjRida.hidden = false;
@@ -1623,7 +1624,7 @@ window.VH = window.VH || {};
         location.hash = '#album';
       });
       rida.querySelector('[data-teg="kustuta"]').addEventListener('click', function () {
-        if (confirm('Kustutada "' + a.artist + ' — ' + a.album + '"?')) {
+        if (confirm(VH.t('Kustutada "' + a.artist + ' — ' + a.album + '"?'))) {
           VH.kustutaAlbumAndmebaasist(a.id);
         }
       });
@@ -1863,11 +1864,13 @@ window.VH = window.VH || {};
         eri: onEtte ? ['uus', 'ette'] : ['uus'],
         laoseis: vaartus('laoseis') ? +vaartus('laoseis') : null,
         kirjeldus: vaartus('kirjeldus'),
+        kirjeldusEn: vaartus('kirjeldus_en'),
         lood: lood,
         pildid: pildid,
         kaas: kaasPilt,
         vinuulPilt: vinuulLopplik,
         esileInfo: vorm.querySelector('#a-esile-info').value.trim() || null,
+        esileInfoEn: vorm.querySelector('#a-esile-info-en').value.trim() || null,
         nadalaKuupaev: kohad.indexOf('nadal') > -1 ? ((olemasolev && olemasolev.nadalaKuupaev) || nyyd) : null,
         soovituseKuupaev: kohad.indexOf('soovitus') > -1 ? ((olemasolev && olemasolev.soovituseKuupaev) || nyyd) : null
       };
@@ -1910,6 +1913,7 @@ window.VH = window.VH || {};
     vorm.querySelector('[name="soodushind"]').value = a.soodushind || '';
     vorm.querySelector('[name="laoseis"]').value = a.laoseis || '';
     vorm.querySelector('[name="kirjeldus"]').value = a.kirjeldus || '';
+    vorm.querySelector('[name="kirjeldus_en"]').value = a.kirjeldusEn || '';
     pildiFailid = (a.pildid && a.pildid.length) ? a.pildid.slice() : (a.kaas ? [a.kaas] : []);
     vaikimisiPildiUrl = a.kaas || null;
     esiletostetudPildiUrl = a.vinuulPilt || null;
@@ -1920,6 +1924,7 @@ window.VH = window.VH || {};
         String(slugid.indexOf(zanriNupud[i].dataset.zanr) > -1));
     }
     vorm.querySelector('#a-esile-info').value = a.esileInfo || '';
+    vorm.querySelector('#a-esile-info-en').value = a.esileInfoEn || '';
     for (var e = 0; e < esileMargid.length; e++) {
       var koht = esileMargid[e].dataset.esile;
       var margitud = koht === 'nadal' ? !!a.nadalaKuupaev : !!a.soovituseKuupaev;
@@ -2032,6 +2037,8 @@ window.VH = window.VH || {};
     var kirje = {
       pealkiri: pealkiri,
       silt: vorm.querySelector('#kg-silt').value.trim() || null,
+      pealkiriEn: vorm.querySelector('#kg-pealkiri-en').value.trim() || null,
+      siltEn: vorm.querySelector('#kg-silt-en').value.trim() || null,
       albumiId: valitudId
     };
 
@@ -2054,6 +2061,8 @@ window.VH = window.VH || {};
     muudetavId = sektsioon.id;
     vorm.querySelector('#kg-pealkiri').value = sektsioon.pealkiri || '';
     vorm.querySelector('#kg-silt').value = sektsioon.silt || '';
+    vorm.querySelector('#kg-pealkiri-en').value = sektsioon.pealkiriEn || '';
+    vorm.querySelector('#kg-silt-en').value = sektsioon.siltEn || '';
     valitudId = sektsioon.albumiId.slice();
     joonistaValitud();
     uusNupp.hidden = false;
@@ -2085,7 +2094,7 @@ window.VH = window.VH || {};
         window.VH.laadiKogumikuVormi(sektsioon);
       });
       rida.querySelector('[data-teg="kustuta"]').addEventListener('click', function () {
-        if (!confirm('Kustuta sektsioon "' + sektsioon.pealkiri + '"?')) return;
+        if (!confirm(VH.t('Kustuta sektsioon "' + sektsioon.pealkiri + '"?'))) return;
         window.VH.kustutaKogumik(sektsioon.id);
       });
       siht.appendChild(rida);
@@ -2357,7 +2366,7 @@ window.VH = window.VH || {};
               '<button type="button" data-teg="kustuta">Kustuta</button>' +
             '</span>';
           rida.querySelector('.dbrow__artist').textContent = p.email;
-          rida.querySelector('.dbrow__meta').textContent = 'Liitus ' + new Date(p.created_at).toLocaleDateString('et-EE');
+          rida.querySelector('.dbrow__meta').textContent = 'Liitus ' + new Date(p.created_at).toLocaleDateString(VH.keel === 'en' ? 'en-GB' : 'et-EE');
 
           if (p.is_admin) {
             var silt = document.createElement('span');
@@ -2380,9 +2389,9 @@ window.VH = window.VH || {};
             var uusKlubiStaatus = !p.is_klubi_liige;
             window.sb.from('profiles').update({ is_klubi_liige: uusKlubiStaatus }).eq('id', p.id).select()
               .then(function (vastus2) {
-                if (vastus2.error) { alert('Ei õnnestunud: ' + vastus2.error.message); return; }
+                if (vastus2.error) { alert(VH.t('Ei õnnestunud: ' + vastus2.error.message)); return; }
                 if (!vastus2.data || !vastus2.data.length) {
-                  alert('Muutmine ebaõnnestus — puuduvad õigused. Kontrolli, et vhk-liikmestaatus.sql on Supabase\'is jooksutatud.');
+                  alert(VH.t('Muutmine ebaõnnestus — puuduvad õigused. Kontrolli, et vhk-liikmestaatus.sql on Supabase\'is jooksutatud.'));
                   return;
                 }
                 p.is_klubi_liige = uusKlubiStaatus;
@@ -2396,15 +2405,15 @@ window.VH = window.VH || {};
           nupp.addEventListener('click', function () {
             var uusStaatus = !p.is_admin;
             if (!uusStaatus && VH.praeguKasutaja && String(p.id) === String(VH.praeguKasutaja.id)) {
-              if (!confirm('Kas võtad kindlasti iseendalt admin-õigused ära?')) return;
+              if (!confirm(VH.t('Kas võtad kindlasti iseendalt admin-õigused ära?'))) return;
             }
             window.sb.from('profiles').update({ is_admin: uusStaatus }).eq('id', p.id).select()
               .then(function (vastus2) {
-                if (vastus2.error) { alert('Ei õnnestunud: ' + vastus2.error.message); return; }
+                if (vastus2.error) { alert(VH.t('Ei õnnestunud: ' + vastus2.error.message)); return; }
                 /* RLS blokeerib vaikimisi vigadeta — kui ridu ei muutunud,
                    pole õigusi, mitte "kõik läks hästi" */
                 if (!vastus2.data || !vastus2.data.length) {
-                  alert('Muutmine ebaõnnestus — puuduvad õigused. Kontrolli, et turvasusteem.sql on Supabase\'is jooksutatud.');
+                  alert(VH.t('Muutmine ebaõnnestus — puuduvad õigused. Kontrolli, et turvasusteem.sql on Supabase\'is jooksutatud.'));
                   return;
                 }
                 p.is_admin = uusStaatus;
@@ -2415,17 +2424,17 @@ window.VH = window.VH || {};
 
           rida.querySelector('[data-teg="kustuta"]').addEventListener('click', function () {
             if (VH.praeguKasutaja && String(p.id) === String(VH.praeguKasutaja.id)) {
-              alert('Iseenda kasutajat ei saa kustutada.');
+              alert(VH.t('Iseenda kasutajat ei saa kustutada.'));
               return;
             }
-            if (!confirm('Kustuta kasutaja ' + p.email + '? Konto ise jääb Supabase Authis alles, aga profiil ja admin-õigused kaovad.')) return;
+            if (!confirm(VH.t('Kustuta kasutaja ' + p.email + '? Konto ise jääb Supabase Authis alles, aga profiil ja admin-õigused kaovad.'))) return;
             window.sb.from('profiles').delete().eq('id', p.id).select()
               .then(function (vastus2) {
-                if (vastus2.error) { alert('Ei õnnestunud: ' + vastus2.error.message); return; }
+                if (vastus2.error) { alert(VH.t('Ei õnnestunud: ' + vastus2.error.message)); return; }
                 /* RLS blokeerib vaikimisi vigadeta — kui ridu ei kustunud,
                    pole õigusi, mitte "kõik läks hästi" */
                 if (!vastus2.data || !vastus2.data.length) {
-                  alert('Kustutamine ebaõnnestus — puuduvad õigused. Kontrolli, et kasutajate-kustutamine.sql on Supabase\'is jooksutatud.');
+                  alert(VH.t('Kustutamine ebaõnnestus — puuduvad õigused. Kontrolli, et kasutajate-kustutamine.sql on Supabase\'is jooksutatud.'));
                   return;
                 }
                 VH.taidaKasutajad();
@@ -2436,4 +2445,20 @@ window.VH = window.VH || {};
         });
       });
   };
+})();
+;
+
+/* Keele vahetamisel joonistatakse uuesti need osad, mille tekst tuleb
+   andmebaasist (kirjeldused, esiletõstmise tekst, kogumike pealkirjad) —
+   lehe enda tekstid vahetab js/i18n.js. */
+(function () {
+  window.addEventListener('vh-keel', function () {
+    var VH = window.VH || {};
+    if (!VH.albumid || !VH.albumid.length) return;
+    if (VH.joonistaNadalaAlbum) VH.joonistaNadalaAlbum();
+    if (VH.joonistaSoovitused) VH.joonistaSoovitused();
+    if (VH.joonistaKogumikud) VH.joonistaKogumikud();
+    if (VH.praeguAlbum && VH.taidaAlbum) VH.taidaAlbum(VH.praeguAlbum);
+    if (VH.joonistaKorv) VH.joonistaKorv();   /* hinnad: koma ↔ punkt */
+  });
 })();

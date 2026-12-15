@@ -209,6 +209,20 @@ input[type="number"]{ appearance:textfield; -moz-appearance:textfield; }
 /* Kõik päise ikoonid ühesuuruses ruudus — nii ei saa nad joonelt nihkuda */
 .nav__actions a,
 .nav__search-btn{ display:grid; place-items:center; width:34px; height:34px; }
+/* Keelevalik ET | EN konto ikooni kõrval; valitud keel kuldne, teine tuhm */
+.keelevalik{
+  display:flex; align-items:center; gap:1px;
+  font-family:var(--f-ui); font-size:13px; font-weight:600; letter-spacing:.08em;
+}
+.keelevalik span{ color:var(--line); }
+.keelevalik button{
+  padding:6px 5px; border:0; border-radius:6px; background:none;
+  color:#8A7A62; font:inherit; letter-spacing:inherit; cursor:pointer;
+  transition:color .2s ease;
+}
+.keelevalik button:hover{ color:var(--icon); }
+.keelevalik button[aria-pressed="true"]{ color:var(--tan); cursor:default; }
+.keelevalik button:focus-visible{ outline:1px solid var(--icon); outline-offset:1px; }
 .nav__actions a{ opacity:.95; transition:opacity .2s ease, transform .2s ease; }
 .nav__actions a:hover{ opacity:1; transform:translateY(-1px); }
 
@@ -2071,9 +2085,12 @@ input[type="number"]{ appearance:textfield; -moz-appearance:textfield; }
   .nav__search{ flex:1 1 300px; padding:0 6px 0 16px; }
 }
 @media (max-width:900px){
-  .nav{ gap:12px; }
+  /* Otsinguväli omaette real kogu laiuses — keelevaliku ja ikoonide kõrval
+     jääks sellele kirjutamiseks liiga vähe ruumi */
+  .nav{ gap:12px; height:auto; flex-wrap:wrap; padding-top:28px; padding-bottom:24px; }
   .nav__menu{ margin-left:0; padding:0 18px; gap:10px; }
   .nav__actions{ gap:16px; margin-left:0; }
+  .nav__search{ order:7; flex:1 1 100%; margin-top:8px; }
 }
 
 @media (max-width:560px){
@@ -2084,10 +2101,14 @@ input[type="number"]{ appearance:textfield; -moz-appearance:textfield; }
   .brand{ display:contents; }
   .brand__disc{ order:1; }
   .nav__menu{ order:2; margin-left:0; }
-  .nav__spacer{ display:none; }   /* otsinguväli täidab ise vaba ruumi */
-  .nav__search{ order:3; flex:1 1 auto; min-width:0; height:40px; padding:0 4px 0 14px; }
+  /* Otsinguväli omaette real kogu laiuses — ikoonide ja keelevaliku
+     kõrval jääks sellele kirjutamiseks liiga vähe ruumi */
+  .nav__spacer{ order:3; }
+  .nav__search{ order:7; flex:1 1 100%; min-width:0; height:42px; margin-top:12px; padding:0 4px 0 16px; }
   .nav__search input{ font-size:16px; }   /* <16px paneks iPhone'i sisse suumima */
   .nav__actions{ order:5; margin-left:-4px; gap:10px; }
+  .keelevalik{ font-size:12px; }
+  .keelevalik button{ padding:6px 3px; }
   .wordmark{ order:6; flex-basis:100%; }
 
   /* --- Vinüülikaart: loomulik kõrgus, ei venita end kunstlikult pikaks --- */
