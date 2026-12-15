@@ -20,7 +20,7 @@
   /* --- sõnastik: eesti → inglise --- */
   var EN = {
     /* päis ja üldine */
-    'VinylHub — Igal vinüülil on oma lugu': 'VinylHub — Every record has its own story',
+    'VinylHub — Igal vinüülil on oma lugu': 'VinylHub — Every record spins a story',
     'Vinüülid': 'Vinyl',
     'Otsi vinüüle': 'Search records',
     'Otsi muusikat': 'Search music',
@@ -36,8 +36,9 @@
     'Proovi uuesti': 'Try again',
 
     /* avaleht */
-    'Igal vinüülil on': 'Every record has',
-    'oma lugu.': 'its own story.',
+    /* sõnamäng: "spin a story" = lugu jutustama + plaadi pöörlemine (nagu "lugu" = jutt ja laul) */
+    'Igal vinüülil on': 'Every record',
+    'oma lugu.': 'spins a story.',
     'Igaks hetkeks.': 'For every moment.',
     'Sirvi kollektsiooni': 'Browse the collection',
     'Populaarsed': 'Popular',
