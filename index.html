@@ -485,6 +485,13 @@ input[type="number"]{ appearance:textfield; -moz-appearance:textfield; }
 #kollektsioon-populaarsed, #kollektsioon-uued{
   display:flex; flex-wrap:nowrap; overflow:hidden;
   gap:var(--gutter);
+  /* overflow:hidden lõikas hoveril üles tõusva kaardi (translateY -4px)
+     ülaserva ära — 8px nähtamatut ruumi ülal annab tõusuks varu. */
+  padding-top:8px; margin-top:-8px;
+  /* Kitsamas aknas, kus kõik 5 kaarti ei mahu, lõigati kaardid sisu
+     polstri piiril ja raami äärde jäi tühi tume riba. Rida ulatub nüüd
+     paremalt raami servani; kui kaardid mahuvad, pole vahet näha. */
+  margin-right:calc(-1 * var(--frame-pad));
 }
 #avaleht-populaarsed .card, #avaleht-uued .card,
 #kollektsioon-populaarsed .card, #kollektsioon-uued .card{ flex:0 0 226px; }
@@ -1887,6 +1894,9 @@ input[type="number"]{ appearance:textfield; -moz-appearance:textfield; }
   font-family:var(--f-body); font-size:14px; font-weight:300; color:var(--tan);
   line-height:1.5;
 }
+/* .panelbox p (tugevam selektor) nullis teate ülemise vahe ja teade jäi
+   vahetult nuppude alla kleepuma — taasta vahe paneelide sees. */
+.panelbox .adminteade{ margin:24px 0 0; }
 .panelbox .adminteade--viga{
   border-color:#8C4A3F; background:#332019; color:#E4A093;
 }
@@ -2295,6 +2305,7 @@ input[type="number"]{ appearance:textfield; -moz-appearance:textfield; }
   #kollektsioon-populaarsed, #kollektsioon-uued,
   #kategooria-arhiiv{
     display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:visible;
+    padding-top:0; margin-top:0; margin-right:0;   /* üherealise rea varud siin ei kehti */
   }
   #avaleht-populaarsed .card, #avaleht-uued .card,
   #kollektsioon-populaarsed .card, #kollektsioon-uued .card,
