@@ -6966,8 +6966,11 @@ input[type="number"]{ appearance:textfield; -moz-appearance:textfield; }
       });
     }
 
-    if (siht === 'vaade-avaleht' && hash && hash !== '#avaleht') {
-      var el = document.querySelector(hash);
+    /* Ainult lihtne #id on ankur. Supabase'i e-kirja lingid toovad aadressi
+       lõppu nt "#access_token=…&type=recovery" — querySelector viskas selle
+       peale vea ja kogu vaadete loogika jooksis kokku. */
+    if (siht === 'vaade-avaleht' && /^#[A-Za-z][\w-]*$/.test(hash) && hash !== '#avaleht') {
+      var el = document.getElementById(hash.slice(1));
       if (el) { el.scrollIntoView({ behavior: 'smooth' }); return; }
     }
     window.scrollTo(0, 0);
@@ -7682,9 +7685,20 @@ input[type="number"]{ appearance:textfield; -moz-appearance:textfield; }
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+/* E-kirja lingilt (parooli taastamine, konto kinnitamine) saabudes on
+   aadressi lõpus #access_token=…&type=recovery või #error=…. Supabase'i
+   klient loeb selle ja puhastab aadressi kohe ära, nii et see jäetakse siin
+   meelde ENNE kliendi loomist — muidu jõuaks kasutaja lihtsalt avalehele. */
+window.VH = window.VH || {};
+(function () {
+  var h = location.hash;
+  VH.taastamisLink = /[#&]type=recovery(&|$)/.test(h);
+  var viga = h.match(/[#&]error_description=([^&]*)/);
+  VH.lingiViga = viga ? decodeURIComponent(viga[1].replace(/\+/g, ' ')) : null;
+})();
+
 /* Supabase klient — avalik "publishable" võti, turvaline brauseris hoida.
-   Kirjutusõigused (lisa/muuda/kustuta) on hetkel avatud kõigile, sest
-   admini sisselogimist veel pole; kitsenda RLS reeglid, kui autentimine lisandub. */
+   Kõik kirjutusõigused on piiratud RLS-reeglitega (vt supabase/). */
 window.sb = supabase.createClient(
   'https://nqwgtbemnyqceshjwgzx.supabase.co',
   'sb_publishable_xSzqrp3OeapR8zPT9b0wDA_BCR1dm6p'
@@ -9143,17 +9157,29 @@ window.VH = window.VH || {};
       });
   }
 
+  /* Taastamislingilt tulnud kasutaja suunatakse "Uus parool" vormi niipea,
+     kui tal on sessioon — ükskõik, kas PASSWORD_RECOVERY sündmus jõudis
+     kohale või mitte (see võib juhtuda enne, kui kuulaja on lisatud). */
+  function suunaTaastamisele(session) {
+    if (session && VH.taastamisLink) {
+      VH.taastamisLink = false;
+      location.hash = '#uus-parool';
+    }
+  }
+
   window.sb.auth.getSession().then(function (vastus) {
     VH.praeguKasutaja = vastus.data.session ? vastus.data.session.user : null;
     uuendaKontoVaadet(VH.praeguKasutaja);
     laeProfiil(VH.praeguKasutaja);
+    suunaTaastamisele(vastus.data.session);
   });
 
   window.sb.auth.onAuthStateChange(function (event, session) {
     VH.praeguKasutaja = session ? session.user : null;
     uuendaKontoVaadet(VH.praeguKasutaja);
     laeProfiil(VH.praeguKasutaja);
-    if (event === 'PASSWORD_RECOVERY') location.hash = '#uus-parool';
+    if (event === 'PASSWORD_RECOVERY') VH.taastamisLink = true;
+    suunaTaastamisele(session);
   });
 
   window.addEventListener('hashchange', suunaVastavalt);
@@ -9178,6 +9204,22 @@ window.VH = window.VH || {};
     function naitaTeade(sonum, viga) {
       teade.hidden = false; teade.textContent = sonum;
       teade.classList.toggle('adminteade--viga', !!viga);
+    }
+
+    /* aegunud või juba kasutatud e-kirja link: näita põhjust, mitte tühja avalehte */
+    if (VH.lingiViga) {
+      var naitaLingiViga = function () {
+        naitaTeade('E-kirja link on aegunud või juba kasutatud. Küsi uus link ja ava see kohe.', true);
+      };
+      if (location.hash === '#sisse') naitaLingiViga();
+      else {
+        /* vaatevahetus peidab kõik teated — näita teadet alles pärast seda */
+        window.addEventListener('hashchange', function kord() {
+          window.removeEventListener('hashchange', kord);
+          setTimeout(naitaLingiViga, 0);
+        });
+        location.hash = '#sisse';
+      }
     }
 
     document.getElementById('sisse-nupp').addEventListener('click', function () {
@@ -9205,8 +9247,10 @@ window.VH = window.VH || {};
     document.getElementById('sisse-unustasin').addEventListener('click', function () {
       if (!email.value.trim()) { naitaTeade('Sisesta enne e-posti aadress, kuhu taastamislink saata.', true); return; }
       naitaTeade('Saadan taastamislinki…');
+      /* Ilma #-osata aadress, et see vastaks Supabase'i lubatud Redirect
+         URL-idele; "Uus parool" vormi suunab VH.taastamisLink. */
       window.sb.auth.resetPasswordForEmail(email.value.trim(), {
-        redirectTo: location.origin + location.pathname + '#uus-parool'
+        redirectTo: location.origin + '/'
       }).then(function (vastus) {
         if (vastus.error) { naitaTeade(tolgiVeateade(vastus.error.message), true); return; }
         naitaTeade('Kontrolli oma e-posti — saatsime lingi parooli taastamiseks.');
