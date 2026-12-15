@@ -2404,6 +2404,54 @@ input[type="number"]{ appearance:textfield; -moz-appearance:textfield; }
 
 /* Vaatevahetus ühe faili sees */
 [hidden]{ display:none !important; }
+
+/* ==========================================================================
+   Laadimise skelett. Kujunduse toorikkaardid (ilma data-album-id'ta) jäävad
+   ekraanile ainult seni, kuni päris albumid Supabase'ist saabuvad. Nende
+   "Artist / Album / Lisa žanr" tekst peidetakse ja asemel vilgub skelett,
+   et leht ei näeks välja nagu katkine prototüüp.
+   ========================================================================== */
+.grid > .card:not([data-album-id]) .card__body > *,
+.reco:not([data-album-id]) .reco__body h3,
+.reco:not([data-album-id]) .reco__body p:not(.reco__price),
+.weekly:not([data-album-id]) .weekly__artist,
+.weekly:not([data-album-id]) .weekly__album,
+.weekly:not([data-album-id]) .weekly__genre{
+  color:transparent !important;
+  -webkit-text-fill-color:transparent;
+  background:linear-gradient(90deg, rgba(79,66,52,.35) 0%, rgba(120,100,76,.45) 50%, rgba(79,66,52,.35) 100%);
+  background-size:200% 100%;
+  border-radius:6px;
+  animation:vh-skelett 1.4s ease-in-out infinite;
+  user-select:none;
+}
+.grid > .card:not([data-album-id]) .card__body > *{ width:70%; }
+.grid > .card:not([data-album-id]) .card__body > .card__title{ width:50%; }
+.grid > .card:not([data-album-id]) .btn-cart,
+.reco:not([data-album-id]) .btn-cart,
+.reco:not([data-album-id]) .reco__price,
+.reco:not([data-album-id]) .btn-read{ visibility:hidden; }
+.grid > .card:not([data-album-id]) .card__link{ pointer-events:none; }
+@keyframes vh-skelett{ from{ background-position:100% 0; } to{ background-position:-100% 0; } }
+@media (prefers-reduced-motion: reduce){
+  .grid > .card:not([data-album-id]) .card__body > *{ animation:none; }
+}
+
+/* Teade, kui kataloogi laadimine venib või ebaõnnestub */
+.vh-olek{
+  position:fixed; left:50%; bottom:24px; transform:translateX(-50%);
+  z-index:998; display:flex; align-items:center; gap:14px;
+  max-width:calc(100vw - 32px);
+  padding:12px 20px; border-radius:999px;
+  background:#1E1912; border:1px solid var(--line); color:var(--cream);
+  font-family:var(--f-ui); font-size:14px;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
+}
+.vh-olek[hidden]{ display:none; }
+.vh-olek button{
+  flex:none; border:0; border-radius:999px; padding:8px 16px; cursor:pointer;
+  background:var(--kuld-hele); color:#2A1D08; font:600 13px var(--f-ui);
+}
 </style>
 </head>
 <body>
@@ -7406,9 +7454,30 @@ input[type="number"]{ appearance:textfield; -moz-appearance:textfield; }
     }, 1600);
   }
 
+  /* Korvi rida loeb ainult siis, kui album on kataloogis olemas. Enne seda
+     loeti märgisesse ka localStorage'isse jäänud kustutatud albumid, mistõttu
+     päis näitas nt "2", aga korvi leht oli tühi. */
+  function leiaAlbum(id) {
+    return (VH.albumid || []).filter(function (a) { return String(a.id) === String(id); })[0];
+  }
+  function kehtivadRead() {
+    return korv.filter(function (r) { return leiaAlbum(r.id); });
+  }
+
+  /* Kui kataloog on andmebaasist värskelt laetud, visatakse korvist välja
+     albumid, mida enam pole (kustutatud). Vahemälust laetud kataloogi järgi
+     seda ei tehta — see võib olla vana. */
+  VH.puhastaKorv = function () {
+    if (!(VH.albumid || []).length) return;
+    var enne = korv.length;
+    korv = kehtivadRead();
+    if (korv.length !== enne) salvestaKorv();
+    joonistaKorv();
+  };
+
   /* --- päise korvi-märgis --- */
   function uuendaMarki() {
-    var tk = korv.reduce(function (s, r) { return s + r.kogus; }, 0);
+    var tk = kehtivadRead().reduce(function (s, r) { return s + r.kogus; }, 0);
     var margid = document.querySelectorAll('.korv-arv');
     for (var i = 0; i < margid.length; i++) {
       margid[i].textContent = tk;
@@ -7905,25 +7974,120 @@ window.VH = window.VH || {};
     });
   };
 
-  /* --- laadib kõik kirjed Supabase'ist ja joonistab need ekraanile --- */
-  VH.laadiAndmebaasist = function () {
-    return window.sb.from('albumid').select('*').order('created_at', { ascending: true })
-      .then(function (vastus) {
-        if (vastus.error) { console.error('Albumite laadimine ebaõnnestus:', vastus.error); return; }
-        vastus.data.forEach(function (rida) { VH.lisaAlbum(kirjeks(rida)); });
-        if (VH.joonistaKorv) VH.joonistaKorv();      /* korv vajab kataloogi hindade/piltide jaoks */
-        VH.joonistaNadalaAlbum();
-        VH.joonistaSoovitused();
-        VH.joonistaPopulaarsed();
-        VH.joonistaVinuuliarhiiv();
-        VH.joonistaArhiiviKoik();
-        VH.joonistaKlubi();
-        VH.joonistaBaas();          /* uuenda esiletõstmise sildid nüüd, kui staatus on teada */
-        VH.uuendaPopMargid();
-        if (VH.uuendaHinnaPiirid) VH.uuendaHinnaPiirid();
-        VH.laadiKogumikud();
-        if (VH.naitaVaadet) VH.naitaVaadet();  /* täida #album/ID otselink, kui sellega saabuti */
+  /* ==========================================================================
+     Kataloogi laadimine.
+     Supabase'i tasuta projekt võib olla aeglane (ärkab unest) või hetkeks
+     kättesaamatu. Varem tehti üks päring ilma aegumise ja korduseta — kui see
+     ebaõnnestus, jäid lehele tühjad toorikkaardid kuni käsitsi värskenduseni.
+     Nüüd:
+       1. viimane edukas kataloog hoitakse localStorage'is ja joonistatakse
+          kohe (korduvkülastaja näeb albumeid ilma ootamata);
+       2. päringul on aegumine (10 s) ja kuni 4 kordust kasvava pausiga;
+       3. kui ikka ei õnnestu, näidatakse teadet nupuga "Proovi uuesti".
+     ========================================================================== */
+  var VAHEMALU_VOTI = 'vinylhub-albumid-v1';
+  var PARINGU_AEG = 10000;
+  var KORDUSI = 4;
+  var joonistatudJson = null;
+
+  function loeVahemalu() {
+    try { return JSON.parse(localStorage.getItem(VAHEMALU_VOTI)); } catch (e) { return null; }
+  }
+  function salvestaVahemallu(read) {
+    try { localStorage.setItem(VAHEMALU_VOTI, JSON.stringify(read)); } catch (e) { /* täis/keelatud */ }
+  }
+
+  var olekEl = null;
+  function naitaOlekut(tekst, kordusNupp) {
+    if (!olekEl) {
+      olekEl = document.createElement('div');
+      olekEl.className = 'vh-olek';
+      olekEl.setAttribute('role', 'status');
+      olekEl.innerHTML = '<span></span><button type="button">Proovi uuesti</button>';
+      olekEl.querySelector('button').addEventListener('click', function () {
+        VH.laadiAndmebaasist();
       });
+      document.body.appendChild(olekEl);
+    }
+    if (!tekst) { olekEl.hidden = true; return; }
+    olekEl.querySelector('span').textContent = tekst;
+    olekEl.querySelector('button').hidden = !kordusNupp;
+    olekEl.hidden = false;
+  }
+
+  function oota(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function paringAlbumid(katse) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var taimer = ctrl ? setTimeout(function () { ctrl.abort(); }, PARINGU_AEG) : null;
+    var paring = window.sb.from('albumid').select('*').order('created_at', { ascending: true });
+    if (ctrl) paring = paring.abortSignal(ctrl.signal);
+    return Promise.resolve(paring).then(function (vastus) {
+      clearTimeout(taimer);
+      if (vastus.error) throw vastus.error;
+      return vastus.data || [];
+    }, function (err) {
+      clearTimeout(taimer);
+      throw err;
+    }).catch(function (err) {
+      if (katse >= KORDUSI) throw err;
+      var paus = 1000 * Math.pow(2, katse);          /* 1 s, 2 s, 4 s, 8 s */
+      console.warn('Albumite laadimine ebaõnnestus (katse ' + (katse + 1) + '), proovin uuesti ' +
+                   (paus / 1000) + ' s pärast:', err && err.message ? err.message : err);
+      return oota(paus).then(function () { return paringAlbumid(katse + 1); });
+    });
+  }
+
+  /* Joonistab read ekraanile. Kui sama kataloog on juba joonistatud, ei tee
+     midagi; kui varem oli vahemälust joonistatud vanem seis, asendatakse see. */
+  function joonistaRead(read) {
+    var json = JSON.stringify(read);
+    if (json === joonistatudJson) return;
+    VH.albumid.slice().forEach(function (a) { VH.kustutaAlbum(a.id); });
+    read.forEach(function (rida) { VH.lisaAlbum(kirjeks(rida)); });
+    joonistatudJson = json;
+    if (VH.joonistaKorv) VH.joonistaKorv();      /* korv vajab kataloogi hindade/piltide jaoks */
+    VH.joonistaNadalaAlbum();
+    VH.joonistaSoovitused();
+    VH.joonistaPopulaarsed();
+    VH.joonistaVinuuliarhiiv();
+    VH.joonistaArhiiviKoik();
+    VH.joonistaKlubi();
+    VH.joonistaBaas();          /* uuenda esiletõstmise sildid nüüd, kui staatus on teada */
+    VH.uuendaPopMargid();
+    if (VH.uuendaHinnaPiirid) VH.uuendaHinnaPiirid();
+    if (VH.naitaVaadet) VH.naitaVaadet();  /* täida #album/ID otselink, kui sellega saabuti */
+  }
+
+  var laebParasjagu = false;
+  VH.laadiAndmebaasist = function () {
+    if (laebParasjagu) return Promise.resolve();
+    laebParasjagu = true;
+
+    var vahemalu = loeVahemalu();
+    if (!joonistatudJson && Array.isArray(vahemalu) && vahemalu.length) joonistaRead(vahemalu);
+
+    /* Teade ainult siis, kui ekraanil pole veel midagi näidata ja ootamine venib */
+    var aeglaneTaimer = setTimeout(function () {
+      if (!joonistatudJson) naitaOlekut('Laen vinüüle… andmebaas ärkab, see võib võtta mõne sekundi.', false);
+    }, 2500);
+
+    return paringAlbumid(0).then(function (read) {
+      clearTimeout(aeglaneTaimer);
+      naitaOlekut(null);
+      salvestaVahemallu(read);
+      joonistaRead(read);
+      if (VH.puhastaKorv) VH.puhastaKorv();      /* eemalda korvist kustutatud albumid */
+      VH.laadiKogumikud();
+    }).catch(function (err) {
+      clearTimeout(aeglaneTaimer);
+      console.error('Albumite laadimine ebaõnnestus:', err);
+      naitaOlekut(joonistatudJson
+        ? 'Näitan viimati salvestatud kataloogi — andmebaas ei vasta hetkel.'
+        : 'Vinüülide laadimine ebaõnnestus.', true);
+    }).then(function () {
+      laebParasjagu = false;
+    });
   };
 
   /* --- kirjutab uue albumi Supabase'isse ja seejärel ekraanile --- */
@@ -8007,13 +8171,33 @@ window.VH = window.VH || {};
     });
   };
 
+  /* --- vähendab pildi enne üleslaadimist: max 1200 px, WebP ---
+     Varasemad kaanepildid olid 1–3 MB PNG-d (kokku ~40 MB), mis tegi lehe
+     aeglaseks ja kulutas Supabase'i tasuta mahu. 1200 px WebP on ~100–200 KB.
+     Kui brauser WebP-d ei oska või pilt on juba väike, jääb originaal. */
+  var PILDI_MAX = 1200;
+  function tihendaPilt(blob) {
+    if (!/^image\/(png|jpe?g|webp)$/.test(blob.type) || !window.createImageBitmap) return Promise.resolve(blob);
+    return createImageBitmap(blob).then(function (bmp) {
+      var suhe = Math.min(1, PILDI_MAX / Math.max(bmp.width, bmp.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * suhe);
+      c.height = Math.round(bmp.height * suhe);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      return new Promise(function (ok) { c.toBlob(ok, 'image/webp', 0.85); });
+    }).then(function (uus) {
+      return (uus && uus.type === 'image/webp' && uus.size < blob.size) ? uus : blob;
+    }).catch(function () { return blob; });
+  }
+
   /* --- laeb pildifaili Supabase Storage'isse ja tagastab avaliku URL-i --- */
   VH.laePiltUles = function (andmeUrl, nimeVihje) {
     if (!andmeUrl || andmeUrl.indexOf('data:') !== 0) return Promise.resolve(andmeUrl || null);
-    return fetch(andmeUrl).then(function (r) { return r.blob(); }).then(function (blob) {
+    return fetch(andmeUrl).then(function (r) { return r.blob(); }).then(tihendaPilt).then(function (blob) {
       var laiend = (blob.type.split('/')[1] || 'jpg').split('+')[0];
       var tee = Date.now() + '-' + Math.round(Math.random() * 1e9) + '-' + (nimeVihje || 'pilt') + '.' + laiend;
-      return window.sb.storage.from('albumipildid').upload(tee, blob, { contentType: blob.type });
+      /* failinimi on unikaalne ega muutu kunagi → brauser võib seda aasta hoida */
+      return window.sb.storage.from('albumipildid').upload(tee, blob, { contentType: blob.type, cacheControl: '31536000' });
     }).then(function (yles) {
       if (yles.error) { console.error('Pildi üleslaadimine ebaõnnestus:', yles.error); return null; }
       return window.sb.storage.from('albumipildid').getPublicUrl(yles.data.path).data.publicUrl;
@@ -8105,6 +8289,8 @@ window.VH = window.VH || {};
         var toorik = kate.querySelector(':scope > svg');
         if (toorik) toorik.remove();
         var img = document.createElement('img');
+        img.loading = 'lazy';          /* peidetud vaadete pilte ei laeta enne, kui neid vaja on */
+        img.decoding = 'async';
         img.src = alb.kaas;
         img.alt = '';
         img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
@@ -8231,14 +8417,16 @@ window.VH = window.VH || {};
         var bZanrid = (b.zanrid || []).map(function (z) { return z.slug; });
         return bZanrid.some(function (s) { return minuZanrid.indexOf(s) > -1; });
       }).slice(0, 5);
-      if (sarnased.length) {
-        var vanadKaardid = sarnasedGrid.querySelectorAll('.card');
-        for (var si = 0; si < vanadKaardid.length; si++) vanadKaardid[si].remove();
-        sarnased.forEach(function (b) {
-          var k = ehitaKaart(b);
-          if (k) sarnasedGrid.appendChild(k);
-        });
-      }
+      /* Vanad kaardid (ka kujunduse toorikud) eemaldatakse alati; kui
+         sarnaseid pole, peidetakse kogu sektsioon, mitte ei jäeta tühje toorikuid. */
+      var vanadKaardid = sarnasedGrid.querySelectorAll('.card');
+      for (var si = 0; si < vanadKaardid.length; si++) vanadKaardid[si].remove();
+      sarnased.forEach(function (b) {
+        var k = ehitaKaart(b);
+        if (k) sarnasedGrid.appendChild(k);
+      });
+      var sarnasedSektsioon = sarnasedGrid.closest('section');
+      if (sarnasedSektsioon) sarnasedSektsioon.hidden = !sarnased.length;
     }
   };
 
@@ -8321,6 +8509,8 @@ window.VH = window.VH || {};
   });
 
   VH.laadiAndmebaasist();
+  /* kui võrk tuli tagasi, proovi uuesti (laadiAndmebaasist ei tee topeltpäringut) */
+  window.addEventListener('online', function () { VH.laadiAndmebaasist(); });
 })();
 </script>
 
