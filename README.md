@@ -57,7 +57,25 @@ python -m http.server 5174
 ja ava http://localhost:5174. Supabase'i URL ja avalik (*publishable*) võti on failis `js/app.js`;
 see võti on mõeldud brauserisse ja kõik kirjutamisõigused on piiratud RLS-reeglitega.
 
-## Deploy
+Vestlusrobot kohalikult ei vasta: AI-assistent lubab päringuid ainult live-domeenilt (CORS),
+nii et seda saab proovida aadressil https://vinylhub-ten.vercel.app.
 
-Vercel: `npx vercel --prod` selles kaustas (või ühenda Verceli projekt selle GitHubi repoga,
-siis läheb iga push automaatselt üles).
+*No build step — any static server works: run `python -m http.server 5174` and open
+http://localhost:5174. The Supabase URL and public (publishable) key live in `js/app.js`;
+that key is meant for the browser, and all write access is restricted by RLS policies.
+The chat assistant does not respond locally, because the AI service only accepts requests
+from the live domain (CORS) — try it at https://vinylhub-ten.vercel.app.*
+
+## Majutus
+
+Vercel, ühendatud selle repoga — iga push `main` harusse läheb automaatselt üles.
+
+*Hosted on Vercel, connected to this repository — every push to `main` deploys automatically.*
+
+## Litsents
+
+© 2026 Tatjana Iljina. Kõik õigused kaitstud — koodi võib vaadata, kuid mitte ilma loata
+kopeerida ega oma tööna kasutada. Vt [LICENSE](LICENSE).
+
+*© 2026 Tatjana Iljina. All rights reserved — you may view the code, but not copy it or
+present it as your own without permission. See [LICENSE](LICENSE).*
